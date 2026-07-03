@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { usePlan, type PlanTier } from "../lib/plan";
 
 const plans = [
   {
@@ -62,7 +63,7 @@ const plans = [
 
 type Plan = (typeof plans)[number];
 
-function PaymentModal({ plan, onClose }: { plan: Plan; onClose: () => void }) {
+function PaymentModal({ plan, onClose, onSuccess }: { plan: Plan; onClose: () => void; onSuccess: (tier: PlanTier) => void }) {
   const [card, setCard] = useState({ name: "", number: "", expiry: "", cvc: "" });
   const [paid, setPaid] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -83,7 +84,11 @@ function PaymentModal({ plan, onClose }: { plan: Plan; onClose: () => void }) {
 
   const handlePay = () => {
     setLoading(true);
-    setTimeout(() => { setLoading(false); setPaid(true); }, 1800);
+    setTimeout(() => {
+      setLoading(false);
+      setPaid(true);
+      onSuccess(plan.name.toLowerCase() as PlanTier);
+    }, 1800);
   };
 
   return (
@@ -110,12 +115,12 @@ function PaymentModal({ plan, onClose }: { plan: Plan; onClose: () => void }) {
                 ? `Your card will be charged ${plan.price}/month. Welcome aboard.`
                 : "Your free plan is active. No charge — ever."}
             </p>
-            <button
-              onClick={onClose}
-              style={{ backgroundColor: "#6366f1", color: "white", border: "none", borderRadius: "8px", padding: "12px 32px", fontWeight: 600, cursor: "pointer", fontSize: "15px" }}
+            <Link
+              href="/dashboard?upgraded=true"
+              style={{ display: "inline-block", backgroundColor: "#6366f1", color: "white", borderRadius: "8px", padding: "12px 32px", fontWeight: 600, fontSize: "15px", textDecoration: "none" }}
             >
-              Done
-            </button>
+              Start Using Investnet →
+            </Link>
           </div>
         ) : (
           <>
@@ -219,6 +224,11 @@ function PaymentModal({ plan, onClose }: { plan: Plan; onClose: () => void }) {
 
 export default function PricingPage() {
   const [selectedPlan, setSelectedPlan] = useState<Plan | null>(null);
+  const { plan: currentPlan, setPlan } = usePlan();
+
+  const handleSuccess = (tier: PlanTier) => {
+    setPlan(tier);
+  };
 
   return (
     <div style={{ fontFamily: "sans-serif", minHeight: "100vh", backgroundColor: "#f9fafb" }}>
@@ -274,18 +284,24 @@ export default function PricingPage() {
                   </li>
                 ))}
               </ul>
-              <button
-                onClick={() => setSelectedPlan(plan)}
-                style={{
-                  width: "100%", padding: "12px", fontSize: "15px", fontWeight: 600,
-                  backgroundColor: plan.highlighted ? "#6366f1" : "transparent",
-                  color: plan.highlighted ? "white" : "#6366f1",
-                  border: plan.highlighted ? "none" : "2px solid #6366f1",
-                  borderRadius: "8px", cursor: "pointer",
-                }}
-              >
-                {plan.cta}
-              </button>
+              {currentPlan === plan.name.toLowerCase() ? (
+                <div style={{ width: "100%", padding: "12px", fontSize: "15px", fontWeight: 600, backgroundColor: "#f0fdf4", color: "#16a34a", borderRadius: "8px", textAlign: "center", border: "2px solid #bbf7d0" }}>
+                  ✓ Current Plan
+                </div>
+              ) : (
+                <button
+                  onClick={() => setSelectedPlan(plan)}
+                  style={{
+                    width: "100%", padding: "12px", fontSize: "15px", fontWeight: 600,
+                    backgroundColor: plan.highlighted ? "#6366f1" : "transparent",
+                    color: plan.highlighted ? "white" : "#6366f1",
+                    border: plan.highlighted ? "none" : "2px solid #6366f1",
+                    borderRadius: "8px", cursor: "pointer",
+                  }}
+                >
+                  {plan.cta}
+                </button>
+              )}
             </div>
           ))}
         </div>
@@ -295,7 +311,7 @@ export default function PricingPage() {
         </p>
       </main>
 
-      {selectedPlan && <PaymentModal plan={selectedPlan} onClose={() => setSelectedPlan(null)} />}
+      {selectedPlan && <PaymentModal plan={selectedPlan} onClose={() => setSelectedPlan(null)} onSuccess={handleSuccess} />}
     </div>
   );
 }
